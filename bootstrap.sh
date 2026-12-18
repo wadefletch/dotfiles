@@ -526,7 +526,7 @@ install_claude_ssh_host_keys() {
 # Claude Code stores user-scoped MCP registrations in mutable host state rather
 # than a standalone stowable file. Add the portable servers when they are
 # missing and leave all other registrations alone. The Cloudflare server comes
-# from its plugin instead, and Context7 and WorkOS from claude.ai connectors.
+# from its plugin instead, and WorkOS from its claude.ai connector.
 # Okta and Tractorbeam's AWS MCP are scoped to the infra repository, Better
 # Stack to infra and Constellation, and Secureframe to infra and the handbook,
 # whose .mcp.json files define them, so they stay out of every other project's
@@ -595,9 +595,8 @@ configure_claude_plugins() {
 # Agent Skills declared in agent-config/skills-lock.json, installed with the
 # open `skills` installer: it keeps each skill in ~/.agents/skills (which Codex
 # and Pi read) and links it into ~/.claude/skills. A `local` source is a path
-# relative to the lock file. Codex and Cursor also get context7-mcp from
-# Context7's plugins. Node comes from the mise toolset, so this runs after
-# `mise install`.
+# relative to the lock file. Node comes from the mise toolset, so this runs
+# after `mise install`.
 install_agent_skills() {
   if ! command -v npx &>/dev/null; then
     warn "npx not found; skipping agent skills"
@@ -676,14 +675,10 @@ reconcile_codex_plugins() {
   codex plugin marketplace add aws/agent-toolkit-for-aws
   codex plugin marketplace add cloudflare/skills
   codex plugin marketplace add workos/skills
-  # Codex gives a marketplace clone 30s; the full context7 repo needs longer.
-  codex plugin marketplace add upstash/context7 \
-    --sparse .agents/plugins --sparse plugins/codex/context7
   codex plugin marketplace upgrade tractorbeam
   codex plugin marketplace upgrade agent-toolkit-for-aws
   codex plugin marketplace upgrade cloudflare
   codex plugin marketplace upgrade workos
-  codex plugin marketplace upgrade context7-marketplace
 
   if [[ -f "$config" ]]; then
     while IFS= read -r plugin; do
@@ -691,7 +686,7 @@ reconcile_codex_plugins() {
         codex plugin remove "$plugin"
       fi
     done < <(
-      sed -nE 's/^\[plugins\."([^"]*@(tractorbeam|agent-toolkit-for-aws|cloudflare|workos|context7-marketplace))"\]$/\1/p' "$config"
+      sed -nE 's/^\[plugins\."([^"]*@(tractorbeam|agent-toolkit-for-aws|cloudflare|workos))"\]$/\1/p' "$config"
     )
   fi
 
