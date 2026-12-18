@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "context7": {
-      "url": "https://mcp.context7.com/mcp",
-      "description": "Current library and framework documentation",
+    "exa": {
+      "url": "https://mcp.exa.ai/mcp",
+      "description": "Web search and page fetching, including current library docs",
       "exposure": "direct"
     },
     "cloudflare": {
