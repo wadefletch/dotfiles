@@ -1,5 +1,10 @@
 {
   "mcpServers": {
+    "exa": {
+      "url": "https://mcp.exa.ai/mcp",
+      "description": "Web search and page fetching, including current library docs",
+      "exposure": "direct"
+    },
     "cloudflare": {
       "url": "https://mcp.cloudflare.com/mcp",
       "description": "Cloudflare account, Workers, DNS, and platform APIs",

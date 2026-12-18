@@ -538,6 +538,7 @@ configure_claude_mcp() {
   fi
 
   add_claude_mcp fff -- fff-mcp --no-update-check
+  add_claude_mcp exa --transport http https://mcp.exa.ai/mcp
   add_claude_mcp xapi -- npx -y @xdevplatform/xurl mcp https://api.x.com/mcp
 }
 

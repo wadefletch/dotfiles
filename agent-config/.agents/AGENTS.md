@@ -31,8 +31,8 @@
 ## Library documentation
 
 - For questions about a library, framework, SDK, API, or cloud service, even a well-known one and even when you think you know the answer, read its current official docs before relying on training data. Skip this for refactoring, writing scripts from scratch, debugging business logic, code review, and general programming concepts.
-- Check which version the project uses first. Then search for the docs. In Amp, use Exa's `web_search_exa` (the `exa` MCP module): describe the ideal page in `query`, such as "official Vitest docs page on coverage thresholds", and name the version and the facts you need in `objective`. Elsewhere, use the harness's web search. Prefer the project's own docs site, changelog, or source repository over blogs and forums.
-- When the search results don't answer the question, read the best pages in full, in Amp with `web_fetch_exa`, batching several URLs in one call. Answer from what the docs say, and say when they don't cover the question.
+- Check which version the project uses first. Then search with the Exa MCP server's `web_search_exa` tool: describe the ideal page in `query`, such as "official Vitest docs page on coverage thresholds", and name the version and the facts you need in `objective`. Prefer the project's own docs site, changelog, or source repository over blogs and forums.
+- When the search results don't answer the question, read the best pages in full with `web_fetch_exa`, batching several URLs in one call. Answer from what the docs say, and say when they don't cover the question.
 
 ## File search
 
