@@ -1,4 +1,8 @@
-if [[ -n "$CLAUDECODE" ]]; then
+# Grok Build desktop uses CURSOR_AGENT; the Grok CLI sets GROK_AGENT=1.
+if [[ -n "${CLAUDECODE:-}" || -n "${CODEX_THREAD_ID:-}" ||
+      "${PI_CODING_AGENT:-}" == true || -n "${AMP_CURRENT_THREAD_ID:-}" ||
+      "${ANTIGRAVITY_AGENT:-}" == 1 || "${GROK_AGENT:-}" == 1 ||
+      -n "${CURSOR_AGENT:-}" ]]; then
   AGENT_SHELL=1
 fi
 
