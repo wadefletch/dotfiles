@@ -1,5 +1,4 @@
-# Detect non-interactive AI agent shells (Cursor Agent, Claude Code, etc.)
-if [[ -n "$CURSOR_AGENT" || -n "$CLAUDECODE" ]]; then
+if [[ -n "$CLAUDECODE" ]]; then
   AGENT_SHELL=1
 fi
 
