@@ -15,20 +15,25 @@
   "terminal": {
     "showTerminalProgress": true
   },
-  "showCacheMissNotices": true,
   "enableInstallTelemetry": false,
   "defaultProjectTrust": "ask",
   "packages": [
     "npm:@ff-labs/pi-fff",
     "npm:pi-web-access",
     "npm:pi-subagents",
-    "npm:pi-context-view",
-    "npm:pi-goal-x",
-    "git:github.com/tractorbeamai/skills"
+    "git:github.com/tractorbeamai/skills",
+    "https://github.com/earendil-works/pi-claude-code",
+    "git/github.com/dmmulroy/.dotfiles/home/.pi/agent/extensions/mpl"
   ],
   "skills": [
     "git/github.com/tractorbeamai/skills/plugins/experimental/skills"
   ],
   "deviceId": "a8a2dbef-ae85-4da6-8ad4-8785795ef046",
-  "hideThinkingBlock": false
+  "hideThinkingBlock": false,
+  "notices": {
+    "cacheMisses": true,
+    "cacheWarming": true,
+    "compactionCosts": true,
+    "reasoningDrops": true
+  }
 }
