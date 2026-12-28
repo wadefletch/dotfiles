@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "0.99.2",
+  "lastChangelogVersion": "1.12.0",
   "theme": "light/dark",
   "defaultProvider": "openai",
   "defaultModel": "gpt-6.1-sol",
@@ -35,5 +35,9 @@
     "cacheWarming": true,
     "compactionCosts": true,
     "reasoningDrops": true
+  },
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0"
   }
 }

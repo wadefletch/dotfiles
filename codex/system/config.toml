@@ -38,6 +38,9 @@ AWS_MCP_PROXY_PROFILES = "agent-read-management agent-read-audit agent-read-log-
 [mcp_servers.workos]
 url = "https://mcp.workos.com/mcp"
 
+[mcp_servers.exa]
+url = "https://mcp.exa.ai/mcp"
+
 # xurl reads the X app credentials and OAuth token from ~/.xurl/auth.yml.
 [mcp_servers.xapi]
 command = "npx"

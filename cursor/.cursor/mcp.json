@@ -23,6 +23,9 @@
     },
     "workos": {
       "url": "https://mcp.workos.com/mcp"
+    },
+    "exa": {
+      "url": "https://mcp.exa.ai/mcp"
     }
   }
 }
