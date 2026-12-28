@@ -89,10 +89,10 @@
     "aws-core@agent-toolkit-for-aws": false,
     "cloudflare@cloudflare": true,
     "code-style@tractorbeam": true,
-    "document-skills@anthropic-agent-skills": false,
+    "document-skills@anthropic-agent-skills": true,
     "experimental@tractorbeam": true,
     "mise@tractorbeam": false,
-    "plugin-dev@claude-plugins-official": false,
+    "plugin-dev@claude-plugins-official": true,
     "tractorbeam@tractorbeam": true,
     "workos@workos": false
   },
