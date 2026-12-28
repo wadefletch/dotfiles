@@ -9,7 +9,7 @@ OS="$(uname -s)"
 export PATH="$HOME/.local/bin:$PATH"
 
 # macOS-only stow packages (contain Library/ paths or macOS-only tools)
-MACOS_ONLY="cursor duti nightly-maintenance teams-link vscode wallpapers"
+MACOS_ONLY="cursor display-brightness duti linear linearmouse nightly-maintenance teams-link vscode wallpapers"
 
 # Packages for one machine, matched on its lowercased LocalHostName (empty on
 # Linux, so none of them apply there).
@@ -17,22 +17,27 @@ HOST_NAME=""
 [[ "$OS" == "Darwin" ]] && HOST_NAME="$(scutil --get LocalHostName | tr '[:upper:]' '[:lower:]')"
 ARRAKIS_ONLY="office-tv-relay"
 
-# Packages this host opts out of, driven by env. The Carlyle EC2 devbox manages
-# its own host-local ~/.aws/config and aws-login, so CARLYLE_EC2=1 skips the aws
-# package (and its config sync) to leave that host-local setup untouched.
+# arrakis and corrino reach each other with SSH and mosh over the personal
+# tailnet.
+TAILNET_HOST=""
+[[ "$HOST_NAME" == "arrakis" || "$HOST_NAME" == "corrino" ]] && TAILNET_HOST=1
+
+# Packages this host opts out of. The ssh package serves only the tailnet Macs,
+# and its authorized_keys admits only personal keys, so stowing it anywhere
+# else would replace that host's own keys.
 SKIP_PACKAGES=""
-[[ -n "${CARLYLE_EC2:-}" ]] && SKIP_PACKAGES+=" aws"
+[[ -n "$TAILNET_HOST" ]] || SKIP_PACKAGES+=" ssh"
 
 # Stow packages whose target directory also holds host-local state, so the
 # tracked files must be linked individually rather than by folding the
 # directory itself into a symlink.
-NO_FOLDING="agent-config aws claude codex cursor gh git-auto-ff office-tv-relay pi"
+NO_FOLDING="agent-config aws claude codex cursor gh git-auto-ff linear office-tv-relay pi zed"
 
 # CLI packages to install (must exist in brew + apt/dnf/yum/pacman)
-PACKAGES=(git neovim ripgrep stow zsh eza)
+PACKAGES=(git neovim ripgrep stow zsh eza jq)
 
 # macOS apps and fonts (brew casks)
-CASKS=(cursor ghostty)
+CASKS=(betterdisplay cursor font-jetbrains-mono-nerd-font ghostty helium-browser linearmouse)
 # adb, which the office TV relay drives
 [[ "$HOST_NAME" == "arrakis" ]] && CASKS+=(android-platform-tools)
 
@@ -42,6 +47,19 @@ warn() { printf '  [WARN] %s\n' "$1" >&2; }
 fail() {
   printf '  [FAIL] %s\n' "$1" >&2
   exit 1
+}
+
+# Run a command as root without ever prompting: it runs when sudo is already
+# authorized (cached credentials or NOPASSWD), and otherwise the command to run
+# by hand is printed instead. Callers check drift first, so this only runs when
+# something needs changing.
+as_root() {
+  if sudo -n true 2>/dev/null; then
+    sudo "$@"
+  else
+    warn "needs root; run: sudo $*"
+    return 1
+  fi
 }
 
 # --- Package manager helpers -------------------------------------------------
@@ -151,6 +169,47 @@ install_gh() {
   ok "gh"
 }
 
+# --- Cloudflare WARP ---------------------------------------------------------
+# The client arrives through device management rather than Homebrew, so this
+# only launches it.
+
+start_cloudflare_warp() {
+  local app="/Applications/Cloudflare WARP.app"
+
+  if [[ ! -d "$app" ]]; then
+    warn "Cloudflare WARP not installed"
+  elif pgrep -qx "Cloudflare WARP"; then
+    ok "Cloudflare WARP already running"
+  else
+    info "starting Cloudflare WARP"
+    open -g "$app"
+    ok "Cloudflare WARP"
+  fi
+}
+
+# --- Tailscale ---------------------------------------------------------------
+# WARP owns the system resolver on the tailnet Macs. With "Use Tailscale DNS"
+# on, Tailscale takes over /etc/resolv.conf and forwards everything outside the
+# tailnet to WARP's local proxy, so when WARP reconnects it cannot resolve its
+# own connectivity check and stays down until Tailscale is turned off. The
+# Tailscale Users WARP profile (tractorbeamai/infra) sends ts.net names to
+# MagicDNS at 100.100.100.100 instead.
+
+configure_tailscale_dns() {
+  local tailscale="/Applications/Tailscale.app/Contents/MacOS/tailscale"
+
+  [[ -n "$TAILNET_HOST" ]] || return 0
+  if [[ ! -x "$tailscale" ]]; then
+    warn "Tailscale not installed"
+  elif [[ "$("$tailscale" debug prefs 2>/dev/null | jq -r .CorpDNS)" == "false" ]]; then
+    ok "Tailscale DNS already off"
+  elif "$tailscale" set --accept-dns=false; then
+    ok "Tailscale DNS off"
+  else
+    warn "could not turn off Tailscale DNS; is Tailscale running?"
+  fi
+}
+
 # --- Install dependencies ----------------------------------------------------
 
 install_deps() {
@@ -160,6 +219,7 @@ install_deps() {
     # Map package name -> binary name where they differ (e.g. neovim -> nvim).
     case "$pkg" in
     neovim) bin="nvim" ;;
+    ripgrep) bin="rg" ;;
     *) bin="$pkg" ;;
     esac
     if command -v "$bin" &>/dev/null; then
@@ -237,11 +297,11 @@ install_deps() {
   # Linux package installs do not normally change the login shell.
   if command -v zsh &>/dev/null && [[ "${SHELL:-}" != *"/zsh" ]]; then
     zsh_path="$(command -v zsh)"
-    if ! grep -qx "$zsh_path" /etc/shells 2>/dev/null; then
-      echo "$zsh_path" | sudo tee -a /etc/shells >/dev/null
+    if grep -qx "$zsh_path" /etc/shells 2>/dev/null ||
+      echo "$zsh_path" | as_root tee -a /etc/shells >/dev/null; then
+      as_root chsh -s "$zsh_path" "$USER" &&
+        ok "default shell -> zsh (relog to take effect)"
     fi
-    sudo chsh -s "$zsh_path" "$USER"
-    ok "default shell -> zsh (relog to take effect)"
   fi
 
   # macOS GUI apps
@@ -261,12 +321,14 @@ install_deps() {
       fi
     done
 
-    # macOS-only brew formulae. arrakis also runs the office-tv tunnel, which
-    # needs cloudflared 2025.7+ for Workers VPC; Homebrew's is current.
-    formulae=(duti mosh)
+    # macOS-only brew formulae. A tap-qualified name installs from that tap and
+    # provides the command named by its last segment. arrakis also runs the
+    # office-tv tunnel, which needs cloudflared 2025.7+ for Workers VPC;
+    # Homebrew's is current.
+    formulae=(duti fonttools mosh rwx-cloud/tap/rwx)
     [[ "$HOST_NAME" == "arrakis" ]] && formulae+=(cloudflared)
     for formula in "${formulae[@]}"; do
-      if command -v "$formula" &>/dev/null; then
+      if command -v "${formula##*/}" &>/dev/null; then
         ok "$formula already installed"
       else
         info "installing $formula"
@@ -275,11 +337,16 @@ install_deps() {
       fi
     done
 
-    # arrakis and corrino accept SSH and mosh over Cloudflare Mesh only.
-    if [[ "$HOST_NAME" == "arrakis" || "$HOST_NAME" == "corrino" ]]; then
-      info "configuring Mesh-only sshd (sudo)"
-      sudo "$DOTFILES/ssh/.local/bin/setup-mesh-sshd"
-      ok "Mesh-only sshd"
+    start_cloudflare_warp
+
+    # arrakis and corrino accept SSH and mosh over the tailnet only.
+    if [[ -n "$TAILNET_HOST" ]]; then
+      if "$DOTFILES/ssh/.local/bin/setup-tailnet-sshd" --check >/dev/null; then
+        ok "tailnet-only sshd already configured"
+      else
+        info "configuring tailnet-only sshd"
+        as_root "$DOTFILES/ssh/.local/bin/setup-tailnet-sshd" && ok "tailnet-only sshd"
+      fi
     fi
   fi
 
@@ -346,8 +413,10 @@ stow_packages() (
       continue
     fi
 
-    # skip packages this host opts out of (e.g. CARLYLE_EC2 disables aws)
+    # skip packages this host opts out of (ssh off the tailnet Macs)
     if [[ " $SKIP_PACKAGES " == *" $pkg "* ]]; then
+      # earlier bootstraps stowed ssh on every host; remove those links
+      [[ "$pkg" == "ssh" ]] && stow -t "$HOME" -D "$pkg"
       info "skipping $pkg (disabled on this host)"
       continue
     fi
@@ -358,7 +427,8 @@ stow_packages() (
     if [[ " $NO_FOLDING " == *" $pkg "* ]]; then
       # These packages sit beside mutable host state — agent harnesses under
       # ~/.claude, ~/.codex, ~/.cursor, and ~/.pi, the AWS CLI's SSO token
-      # cache and credentials under ~/.aws, the timers.target.wants link
+      # cache and credentials under ~/.aws, Zed's conversations and prompts
+      # beside its settings, the timers.target.wants link
       # that systemctl --user enable writes beside git-auto-ff's units, and
       # other apps' agents in ~/Library/LaunchAgents. Link the tracked files
       # individually so stow never replaces the host-local directory with a
@@ -456,7 +526,11 @@ install_claude_ssh_host_keys() {
 # Claude Code stores user-scoped MCP registrations in mutable host state rather
 # than a standalone stowable file. Add the portable servers when they are
 # missing and leave all other registrations alone. The Cloudflare server comes
-# from its plugin instead, and Context7 from the claude.ai connector.
+# from its plugin instead, and WorkOS from its claude.ai connector.
+# Okta and Tractorbeam's AWS MCP are scoped to the infra repository, Better
+# Stack to infra and Constellation, and Secureframe to infra and the handbook,
+# whose .mcp.json files define them, so they stay out of every other project's
+# context.
 configure_claude_mcp() {
   if ! command -v claude &>/dev/null; then
     warn "claude not found; skipping MCP configuration"
@@ -464,20 +538,7 @@ configure_claude_mcp() {
   fi
 
   add_claude_mcp fff -- fff-mcp --no-update-check
-  # The same installed proxy Codex, Pi, and Cursor run; settings.json denies the
-  # aws-core plugin's copy. The profiles come from AWS_MCP_PROXY_PROFILES in the
-  # settings env, which the Carlyle overlay replaces with that host's own.
-  add_claude_mcp aws-mcp -- mcp-proxy-for-aws-cli https://aws-mcp.us-east-1.api.aws/mcp
-
-  # The rest are Tractorbeam's service accounts, which the Carlyle devbox
-  # has no business reaching.
-  if [[ -n "${CARLYLE_EC2:-}" ]]; then
-    return
-  fi
-  add_claude_mcp betterstack --transport http -- https://mcp.betterstack.com
-  add_claude_mcp secureframe --transport http -- https://mcp.secureframe.com/
-  add_claude_mcp workos --transport http -- https://mcp.workos.com/mcp
-  add_claude_mcp okta -- codex-okta-mcp
+  add_claude_mcp exa --transport http https://mcp.exa.ai/mcp
   add_claude_mcp xapi -- npx -y @xdevplatform/xurl mcp https://api.x.com/mcp
 }
 
@@ -493,10 +554,30 @@ add_claude_mcp() {
   fi
 }
 
-# aws-core, cloudflare, and workos come straight from their vendors' marketplaces, the
-# sources Codex uses, so both harnesses run the same plugins. The settings
-# file already declares the marketplaces and the plugins; this makes the
-# installed copies match it.
+# The xapi MCP signs in with the default app in ~/.xurl/auth.yml. Its secrets
+# and rotating refresh token are per machine, so they stay out of the repo;
+# without a client ID or OAuth2 user, every agent session opens a browser
+# login that cannot succeed, so this warns instead.
+check_xurl_auth() {
+  local status
+
+  command -v npx &>/dev/null || return 0
+
+  status=$(npx -y @xdevplatform/xurl auth status 2>/dev/null)
+  # The default app's block starts with "▸" and ends at the next app's name.
+  if awk '/^▸/ { d = 1; next } /^  [^ ]/ { d = 0 } d' <<<"$status" | grep -q 'oauth2: [a-zA-Z0-9_]' &&
+    ! grep -q '^▸.*(no credentials)' <<<"$status"; then
+    ok "xurl auth for the xapi MCP"
+  else
+    warn "xurl's default app lacks a client ID or OAuth2 login; run: npx -y @xdevplatform/xurl auth apps update default --client-id … --client-secret …, then npx -y @xdevplatform/xurl auth oauth2"
+  fi
+}
+
+# Vendor plugins come straight from their vendors' marketplaces, the sources
+# Codex uses, so both harnesses run the same plugins. The settings file already
+# declares the marketplaces and the plugins; this makes the installed copies
+# match it. aws-core, WorkOS, PostHog, Aikido, and Mobbin are enabled only by
+# the infra and Constellation repositories.
 configure_claude_plugins() {
   if ! command -v claude &>/dev/null; then
     warn "claude not found; skipping vendor plugins"
@@ -504,45 +585,36 @@ configure_claude_plugins() {
   fi
 
   info "updating Claude Code vendor plugins"
-  claude plugin marketplace add aws/agent-toolkit-for-aws
-  claude plugin marketplace add workos/skills
-  claude plugin marketplace update agent-toolkit-for-aws
-  claude plugin marketplace update workos
-  claude plugin install aws-core@agent-toolkit-for-aws
-  claude plugin install workos@workos
-  claude plugin update aws-core@agent-toolkit-for-aws
-  claude plugin update workos@workos
-  # Cloudflare is Tractorbeam's account; the Carlyle overlay disables it.
-  if [[ -z "${CARLYLE_EC2:-}" ]]; then
-    claude plugin marketplace add cloudflare/skills
-    claude plugin marketplace update cloudflare
-    claude plugin install cloudflare@cloudflare
-    claude plugin update cloudflare@cloudflare
-  fi
+  claude plugin marketplace add cloudflare/skills
+  claude plugin marketplace update cloudflare
+  claude plugin install cloudflare@cloudflare
+  claude plugin update cloudflare@cloudflare
   ok "Claude Code vendor plugins"
 }
 
-# Agent Skills from their upstream repos, installed with the open `skills`
-# installer: it keeps the skill in ~/.agents/skills (which Codex and Pi read),
-# links it into ~/.claude/skills, and records the source in
-# ~/.agents/.skill-lock.json. Codex and Cursor also get context7-mcp from
-# Context7's plugins. Bump the installer pin deliberately, and only to a
-# release at least a week old: Aikido's npm protection on some machines hides
-# newer versions. Node comes from the mise toolset, so this runs after
-# `mise install`.
-SKILLS_INSTALLER_VERSION=1.7.0
+# Agent Skills declared in agent-config/skills-lock.json, installed with the
+# open `skills` installer: it keeps each skill in ~/.agents/skills (which Codex
+# and Pi read) and links it into ~/.claude/skills. A `local` source is a path
+# relative to the lock file. Node comes from the mise toolset, so this runs
+# after `mise install`.
 install_agent_skills() {
   if ! command -v npx &>/dev/null; then
     warn "npx not found; skipping agent skills"
     return
   fi
 
-  if npx -y "skills@$SKILLS_INSTALLER_VERSION" add upstash/context7 --skill context7-mcp \
-    --global --agent claude-code pi --yes >/dev/null 2>&1; then
-    ok "context7-mcp skill"
-  else
-    warn "context7-mcp skill install failed"
-  fi
+  (
+    cd "$DOTFILES/agent-config"
+    jq -r '.skills | to_entries[] | "\(.value.source) \(.key)"' skills-lock.json |
+      while read -r source skill; do
+        if npx -y skills add "$source" --skill "$skill" \
+          --global --agent claude-code pi --yes </dev/null >/dev/null 2>&1; then
+          ok "$skill skill"
+        else
+          warn "$skill skill install failed"
+        fi
+      done
+  )
 }
 
 # Every harness's aws-mcp server launches this executable directly instead of
@@ -570,7 +642,7 @@ install_aws_mcp_proxy() {
 
 # Codex reads host-wide defaults only from this fixed path and doesn't check
 # its owner on Unix, so a link into the checkout picks up every pull. Only the
-# first run on a machine needs sudo.
+# first run on a machine needs root.
 install_codex_system_config() {
   local source="$DOTFILES/codex/system/config.toml"
   local target="/etc/codex/config.toml"
@@ -580,10 +652,10 @@ install_codex_system_config() {
     return
   fi
 
-  info "linking codex portable defaults (sudo, once per machine)"
-  sudo install -d -m 0755 /etc/codex
-  sudo ln -sfn "$source" "$target"
-  ok "codex portable defaults"
+  info "linking codex portable defaults (once per machine)"
+  if as_root install -d -m 0755 /etc/codex && as_root ln -sfn "$source" "$target"; then
+    ok "codex portable defaults"
+  fi
 }
 
 reconcile_codex_plugins() {
@@ -603,12 +675,10 @@ reconcile_codex_plugins() {
   codex plugin marketplace add aws/agent-toolkit-for-aws
   codex plugin marketplace add cloudflare/skills
   codex plugin marketplace add workos/skills
-  codex plugin marketplace add upstash/context7
   codex plugin marketplace upgrade tractorbeam
   codex plugin marketplace upgrade agent-toolkit-for-aws
   codex plugin marketplace upgrade cloudflare
   codex plugin marketplace upgrade workos
-  codex plugin marketplace upgrade context7-marketplace
 
   if [[ -f "$config" ]]; then
     while IFS= read -r plugin; do
@@ -616,7 +686,7 @@ reconcile_codex_plugins() {
         codex plugin remove "$plugin"
       fi
     done < <(
-      sed -nE 's/^\[plugins\."([^"]*@(tractorbeam|agent-toolkit-for-aws|cloudflare|workos|context7-marketplace))"\]$/\1/p' "$config"
+      sed -nE 's/^\[plugins\."([^"]*@(tractorbeam|agent-toolkit-for-aws|cloudflare|workos))"\]$/\1/p' "$config"
     )
   fi
 
@@ -728,6 +798,14 @@ reload_nightly_maintenance() {
   ok "nightly maintenance agent"
 }
 
+# display-brightness follows the appearance on every Mac; on one without
+# BetterDisplay running it does nothing.
+reload_display_brightness() {
+  [[ "$OS" == "Darwin" ]] || return 0
+  reload_launch_agent com.wadefletcher.display-brightness
+  ok "display brightness agent"
+}
+
 # git-auto-ff is opt-in per host (./enable-git-auto-ff.sh), so reload it only
 # where it is already running.
 reload_git_auto_ff() {
@@ -758,35 +836,83 @@ apply_default_apps() {
   ok "default app associations"
 }
 
-sync_aws_config() {
-  if [[ " $SKIP_PACKAGES " == *" aws "* ]]; then
-    info "skipping AWS CLI config (aws disabled on this host)"
+# System-wide macOS preferences. Scroll bars appear only while scrolling, as
+# with a trackpad, even when a mouse is connected; apps pick it up on relaunch.
+# Mission Control's ctrl-left/right space shortcuts (symbolic hotkeys 79 and
+# 81) are off so Raycast's Switch to Previous/Next Space, which skip the slide
+# animation, can take those keys; the Raycast bindings sync with its account.
+# activateSettings applies hotkey changes without a logout.
+apply_macos_defaults() {
+  [[ "$OS" == "Darwin" ]] || return 0
+  info "applying macOS defaults"
+  defaults write -g AppleShowScrollBars -string WhenScrolling
+  local hotkey key
+  for hotkey in 79:123 81:124; do
+    key="${hotkey%%:*}"
+    defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$key" \
+      "<dict><key>enabled</key><false/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>65535</integer><integer>${hotkey#*:}</integer><integer>8650752</integer></array></dict></dict>"
+  done
+  /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+  ok "macOS defaults"
+}
+
+# Raycast, Cloudflare WARP, Tailscale, and LinearMouse open at login; Spotify,
+# Zoom, Steam, and Logitech's software never start themselves. System Events
+# edits the Open at Login list. The other apps' own launchers (Spotify's login
+# helper, Zoom's updater agents, Steam's cleanup agent, the Logi Options+ and
+# RightSight agents) are disabled in launchd, which outlasts reboots and app
+# updates; a label that isn't installed stays inert. The "Allow in the
+# Background" switches have no CLI, so they are left to System Settings.
+LOGIN_APPS=(Raycast "Cloudflare WARP" Tailscale LinearMouse)
+NO_LOGIN_APPS=(Spotify zoom.us Steam logioptionsplus)
+NO_LOGIN_LABELS=(
+  com.spotify.client.startuphelper
+  us.zoom.updater
+  us.zoom.updater.login.check
+  com.valvesoftware.steamclean
+  com.logi.cp-dev-mgr
+  com.logitech.LogiRightSight.Agent
+)
+
+apply_login_items() {
+  [[ "$OS" == "Darwin" ]] || return 0
+  if [[ -n "${DOTFILES_SKIP_SERVICES:-}" ]]; then
+    info "skipping login items (DOTFILES_SKIP_SERVICES)"
     return 0
   fi
+  info "applying login items"
+  local app label
+  for label in "${NO_LOGIN_LABELS[@]}"; do
+    launchctl disable "gui/$(id -u)/$label"
+  done
+  for app in "${LOGIN_APPS[@]}"; do
+    [[ -d "/Applications/$app.app" ]] || continue
+    osascript - "$app" >/dev/null <<'EOF' || warn "could not add $app to login items"
+on run {appName}
+  tell application "System Events"
+    if not (exists login item appName) then
+      make login item at end with properties {path:"/Applications/" & appName & ".app", hidden:false}
+    end if
+  end tell
+end run
+EOF
+  done
+  for app in "${NO_LOGIN_APPS[@]}"; do
+    osascript - "$app" >/dev/null <<'EOF' || warn "could not remove $app from login items"
+on run {appName}
+  tell application "System Events"
+    if exists login item appName then delete login item appName
+  end tell
+end run
+EOF
+  done
+  ok "login items"
+}
+
+sync_aws_config() {
   info "installing AWS CLI config"
   "$DOTFILES/aws/.local/bin/sync-aws-config"
   ok "AWS CLI config"
-}
-
-# Claude Code has no user-scope settings.local.json, so the Carlyle overlay is
-# merged into a real ~/.claude/settings.json in place of the stowed symlink,
-# which would otherwise turn the merge into a git change. Restowing replaces
-# the merged file with the link again, so this runs after every stow.
-apply_carlyle_claude_settings() {
-  local tmp
-
-  [[ -n "${CARLYLE_EC2:-}" ]] || return 0
-
-  info "applying Carlyle EC2 Claude Code overrides"
-  tmp="$(mktemp "$HOME/.claude/settings.json.XXXXXX")"
-  jq -s '.[0] * .[1]' "$DOTFILES/claude/.claude/settings.json" \
-    "$DOTFILES/claude/.claude/settings.carlyle-ec2.json" >"$tmp" || {
-    rm -f "$tmp"
-    fail "merging Carlyle Claude Code settings (is jq installed?)"
-  }
-  chmod 644 "$tmp"
-  mv -f "$tmp" "$HOME/.claude/settings.json"
-  ok "Claude Code settings (Carlyle EC2)"
 }
 
 # Remove symlinks in $HOME that point into this checkout but no longer resolve,
@@ -824,7 +950,6 @@ main() {
   stow_packages
   install_local_entrypoints
   sync_aws_config
-  apply_carlyle_claude_settings
   configure_claude_mcp
   configure_claude_plugins
   install_claude_ssh_host_keys
@@ -841,14 +966,14 @@ main() {
 
   install_agent_skills
   install_aws_mcp_proxy
-
-  info "installing Okta MCP server"
-  "$DOTFILES/codex/.local/bin/install-okta-mcp-tool"
-  ok "Okta MCP server"
+  check_xurl_auth
 
   install_teams_link_handler
   enable_office_tv_relay
+  configure_tailscale_dns
   apply_default_apps
+  apply_macos_defaults
+  apply_login_items
 
   echo ""
   echo "  done"
@@ -867,13 +992,18 @@ deploy() {
   stow_packages
   install_local_entrypoints
   sync_aws_config
-  apply_carlyle_claude_settings
   install_claude_ssh_host_keys
+  check_xurl_auth
   remove_dangling_links
   reload_nightly_maintenance
+  reload_display_brightness
   enable_office_tv_relay
   reload_git_auto_ff
+  [[ "$OS" == "Darwin" ]] && start_cloudflare_warp
+  configure_tailscale_dns
   apply_default_apps
+  apply_macos_defaults
+  apply_login_items
 
   echo ""
   echo "  done"

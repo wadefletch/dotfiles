@@ -1,4 +1,5 @@
 .DS_Store
+/.wrangler/
 **/settings.local.json
 **/*.local.md
 claude/.claude/memory/

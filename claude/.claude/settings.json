@@ -5,9 +5,7 @@
     "CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING": "1",
     "CLAUDE_CODE_DISABLE_FAST_MODE": "1",
     "DISABLE_ERROR_REPORTING": "1",
-    "ENABLE_LSP_TOOL": "1",
     "ENABLE_CLAUDEAI_MCP_SERVERS": "true",
-    "AWS_MCP_PROXY_PROFILES": "agent-read-management agent-read-audit agent-read-log-archive agent-read-production agent-read-nonprod agent-read-shared-services agent-read-distribution agent-read-sandbox agent-read-brizzco",
     "NODE_USE_ENV_PROXY": "1"
   },
   "attribution": {
@@ -21,6 +19,7 @@
       "Bash(docker rm *)",
       "Bash(docker run *)",
       "Bash(docker stop *)",
+      "Bash(git pull --ff-only)",
       "Edit(~/.claude/memory/**)",
       "Read(~/.claude/memory/**)",
       "Read(~/.claude/plugins/**)",
@@ -60,7 +59,7 @@
       "~/.claude/references"
     ]
   },
-  "model": "opus",
+  "model": "opus[1m]",
   "skillOverrides": {
     "aws-core:signing-in-to-aws": "off"
   },
@@ -69,23 +68,33 @@
       "serverName": "plugin:aws-core:aws-mcp"
     }
   ],
-  "hooks": {},
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
   "statusLine": {
     "type": "command",
     "command": "~/.claude/statusline.sh"
   },
   "enabledPlugins": {
-    "aws-core@agent-toolkit-for-aws": true,
+    "aws-core@agent-toolkit-for-aws": false,
     "cloudflare@cloudflare": true,
     "code-style@tractorbeam": true,
-    "document-skills@anthropic-agent-skills": true,
+    "document-skills@anthropic-agent-skills": false,
     "experimental@tractorbeam": true,
-    "mise@tractorbeam": true,
-    "plugin-dev@claude-plugins-official": true,
-    "rust-analyzer-lsp@claude-plugins-official": true,
+    "mise@tractorbeam": false,
+    "plugin-dev@claude-plugins-official": false,
     "tractorbeam@tractorbeam": true,
-    "typescript-lsp@claude-plugins-official": true,
-    "workos@workos": true
+    "workos@workos": false
   },
   "extraKnownMarketplaces": {
     "agent-toolkit-for-aws": {
@@ -100,12 +109,6 @@
         "repo": "cloudflare/skills"
       }
     },
-    "workos": {
-      "source": {
-        "source": "github",
-        "repo": "workos/skills"
-      }
-    },
     "tractorbeam": {
       "source": {
         "source": "git",
@@ -118,37 +121,38 @@
         "source": "github",
         "repo": "anthropics/skills"
       }
+    },
+    "planetscale": {
+      "source": {
+        "source": "github",
+        "repo": "planetscale/claude-plugin"
+      }
     }
   },
-  "feedbackDrafts": "off",
-  "showClearContextOnPlanAccept": true,
-  "askUserQuestionTimeout": "60s",
-  "autoUpdatesChannel": "latest",
-  "autoMemoryEnabled": false,
-  "skipDangerousModePermissionPrompt": true,
-  "theme": "auto",
-  "verbose": true,
-  "preferredNotifChannel": "ghostty",
-  "inputNeededNotifEnabled": true,
-  "agentPushNotifEnabled": true,
-  "skipAutoPermissionPrompt": true,
   "sandbox": {
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
     "allowUnsandboxedCommands": true,
-    "enableWeakerNetworkIsolation": true,
-    "excludedCommands": [
-      "docker *",
-      "rsync *",
-      "rwx sandbox *",
-      "scp *",
-      "sftp *",
-      "ssh *"
-    ],
+    "network": {
+      "allowedDomains": [
+        "*.github.com",
+        "*.githubusercontent.com",
+        "github.com",
+        "githubusercontent.com",
+        "*.npmjs.com",
+        "*.npmjs.org",
+        "npmjs.com",
+        "npmjs.org"
+      ],
+      "allowAllUnixSockets": true,
+      "allowLocalBinding": true
+    },
     "filesystem": {
       "allowWrite": [
         "/private/tmp",
+        "/private/var/folders/*/*/T/**/*",
         "/tmp",
+        "~/.alchemy",
         "~/.aws/cli/cache",
         "~/.aws/sso/cache",
         "~/.bun",
@@ -157,12 +161,12 @@
         "~/.cargo/git",
         "~/.cargo/registry",
         "~/.config/gh",
-        "~/.config/rwx/lsp-server",
         "~/.kube",
         "~/.local/bin",
         "~/.local/share/mise",
         "~/.local/share/pnpm",
         "~/.local/share/uv",
+        "~/.local/state/alchemy",
         "~/.local/state/mise",
         "~/.npm",
         "~/.rustup",
@@ -173,9 +177,29 @@
         "~/Library/pnpm"
       ]
     },
-    "network": {
-      "allowLocalBinding": true,
-      "allowAllUnixSockets": true
-    }
-  }
+    "enableWeakerNetworkIsolation": true,
+    "excludedCommands": [
+      "docker *",
+      "git pull --ff-only",
+      "rsync *",
+      "rwx sandbox *",
+      "scp *",
+      "sftp *",
+      "ssh *"
+    ]
+  },
+  "feedbackDrafts": "off",
+  "showClearContextOnPlanAccept": true,
+  "askUserQuestionTimeout": "60s",
+  "autoUpdatesChannel": "latest",
+  "autoMemoryEnabled": false,
+  "skipDangerousModePermissionPrompt": true,
+  "skipWorkflowUsageWarning": true,
+  "theme": "auto",
+  "verbose": true,
+  "preferredNotifChannel": "ghostty",
+  "switchModelsOnFlag": true,
+  "inputNeededNotifEnabled": true,
+  "agentPushNotifEnabled": true,
+  "skipAutoPermissionPrompt": true
 }
