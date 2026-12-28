@@ -561,7 +561,6 @@ add_claude_mcp() {
 check_xurl_auth() {
   local status
 
-  [[ -z "${CARLYLE_EC2:-}" ]] || return 0
   command -v npx &>/dev/null || return 0
 
   status=$(npx -y @xdevplatform/xurl auth status 2>/dev/null)
