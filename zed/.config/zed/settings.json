@@ -10,6 +10,7 @@
   // Zed installs these on first start: Oxc runs Oxlint and Oxfmt, and tsgo runs
   // a TypeScript 7 language server. A project's settings can enable their
   // servers but not install them.
+  "cli_default_open_behavior": "existing_window",
   "edit_predictions": {
     "allow_data_collection": "no"
   },
@@ -56,7 +57,7 @@
   "ui_font_family": ".ZedSans",
   "buffer_font_family": "JetBrains Mono",
   "icon_theme": {
-    "mode": "dark",
+    "mode": "light",
     "light": "Zed (Default)",
     "dark": "Zed (Default)"
   },
@@ -78,9 +79,9 @@
   "base_keymap": "VSCode",
   "ui_font_size": 16,
   "theme": {
-    "mode": "dark",
+    "mode": "light",
     "light": "Min Light (Blurred)",
-    "dark": "Min Dark (Blurred)",
+    "dark": "Min Dark (Solid)",
   },
   "vim_mode": true,
   "diagnostics": {
