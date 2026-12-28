@@ -55,7 +55,7 @@
   "agent_buffer_font_size": 14.0,
   "ui_font_weight": 400.0,
   "ui_font_family": ".ZedSans",
-  "buffer_font_family": "JetBrains Mono",
+  "buffer_font_family": "JetBrainsMono Nerd Font",
   "icon_theme": {
     "mode": "light",
     "light": "Zed (Default)",
@@ -80,7 +80,7 @@
   "ui_font_size": 16,
   "theme": {
     "mode": "light",
-    "light": "Min Light (Blurred)",
+    "light": "Min Light (Solid)",
     "dark": "Min Dark (Solid)",
   },
   "vim_mode": true,
