@@ -40,6 +40,11 @@
       "type": "registry"
     }
   },
+  "context_servers": {
+    "exa": {
+      "url": "https://mcp.exa.ai/mcp"
+    }
+  },
   "project_panel": {
     "dock": "left"
   },

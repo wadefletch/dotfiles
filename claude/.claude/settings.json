@@ -66,6 +66,9 @@
   "deniedMcpServers": [
     {
       "serverName": "plugin:aws-core:aws-mcp"
+    },
+    {
+      "serverName": "claude.ai Context7"
     }
   ],
   "hooks": {
