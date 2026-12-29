@@ -9,7 +9,7 @@ OS="$(uname -s)"
 export PATH="$HOME/.local/bin:$PATH"
 
 # macOS-only stow packages (contain Library/ paths or macOS-only tools)
-MACOS_ONLY="display-brightness duti grok-build linear linearmouse nightly-maintenance teams-link vscode wallpapers"
+MACOS_ONLY="display-brightness grok-build linear linearmouse nightly-maintenance teams-link utiluti vscode wallpapers"
 
 # Packages for one machine, matched on its lowercased LocalHostName (empty on
 # Linux, so none of them apply there).
@@ -325,7 +325,7 @@ install_deps() {
     # provides the command named by its last segment. arrakis also runs the
     # office-tv tunnel, which needs cloudflared 2025.7+ for Workers VPC;
     # Homebrew's is current.
-    formulae=(duti fonttools mosh rwx-cloud/tap/rwx)
+    formulae=(fonttools mosh rwx-cloud/tap/rwx utiluti)
     [[ "$HOST_NAME" == "arrakis" ]] && formulae+=(cloudflared)
     for formula in "${formulae[@]}"; do
       if command -v "${formula##*/}" &>/dev/null; then
@@ -706,8 +706,8 @@ setup_hooks() {
 }
 
 # A URL scheme handler has to be an app bundle, so build the thinnest possible
-# one — it just forwards the URL to teams-link-open. duti points the msteams:
-# scheme at it (see .config/duti/default-apps).
+# one — it just forwards the URL to teams-link-open. utiluti points the msteams:
+# scheme at it (see .config/utiluti/default-apps).
 install_teams_link_handler() {
   [[ "$OS" == "Darwin" ]] || return 0
 
@@ -739,9 +739,8 @@ install_teams_link_handler() {
   codesign --force --sign - "$app"
   /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
 
-  # lsregister returns before the bundle is bindable, and duti reports success
-  # either way — so without a settle the duti pass below leaves msteams: on
-  # whatever handled it before, silently.
+  # lsregister returns before the bundle is bindable, so let it settle before
+  # apply_default_apps points msteams: at it.
   sleep 2
   ok "Teams link handler"
 }
@@ -824,16 +823,49 @@ reload_git_auto_ff() {
 }
 
 apply_default_apps() {
-  if [[ "$OS" != "Darwin" ]] || ! command -v duti &>/dev/null; then
-    return 0
-  fi
+  local app current failed=0 kind label set_count=0 status target
+
+  [[ "$OS" == "Darwin" ]] || return 0
   if [[ -n "${DOTFILES_SKIP_SERVICES:-}" ]]; then
     info "skipping default app associations (DOTFILES_SKIP_SERVICES)"
     return 0
   fi
+  if ! command -v utiluti &>/dev/null; then
+    warn "utiluti not found; run ./bootstrap.sh to set the default apps"
+    return 0
+  fi
+
   info "applying default app associations"
-  duti "$HOME/.config/duti/default-apps" 2>/dev/null || true
-  ok "default app associations"
+  while read -r app target; do
+    [[ -z "$app" || "$app" == "#"* ]] && continue
+    if [[ "$target" == .* ]]; then
+      kind=type label="$target files"
+      current="$(utiluti type get --extension "${target#.}" --bundle-id 2>/dev/null </dev/null)" || current=""
+    else
+      kind=url label="$target: links"
+      current="$(utiluti url get "$target" --bundle-id 2>/dev/null </dev/null)" || current=""
+    fi
+    [[ "$current" == "$app" ]] && continue
+
+    # macOS can ask the user to confirm a change, and utiluti waits for the
+    # answer. Give up after a minute so an unattended run doesn't hang.
+    status=0
+    if [[ "$kind" == type ]]; then
+      perl -e 'alarm 60; exec @ARGV' utiluti type set --extension "${target#.}" "$app" &>/dev/null </dev/null || status=$?
+    else
+      perl -e 'alarm 60; exec @ARGV' utiluti url set "$target" "$app" &>/dev/null </dev/null || status=$?
+    fi
+    if ((status == 142)); then # 128 + SIGALRM
+      warn "no answer to the macOS prompt for $label; re-run at the machine to set the remaining default apps"
+      return 0
+    elif ((status != 0)); then
+      warn "could not make $app the default for $label"
+      failed=$((failed + 1))
+    else
+      set_count=$((set_count + 1))
+    fi
+  done <"$HOME/.config/utiluti/default-apps"
+  ok "default app associations ($set_count changed, $failed failed)"
 }
 
 # System-wide macOS preferences. Scroll bars appear only while scrolling, as
