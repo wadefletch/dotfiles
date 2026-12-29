@@ -15,8 +15,9 @@ trusted_config_paths = [
 # Tools run through mise's shims, with no shell hook, and install only when
 # `mise install` or `mise use` asks for them.
 auto_install = false
-# pnpm follows each project's packageManager in package.json.
-idiomatic_version_file_enable_tools = ["node", "pnpm", "python"]
+# pnpm is left out: it reads packageManager itself and downloads that version,
+# where mise would fail on one that isn't installed.
+idiomatic_version_file_enable_tools = ["node", "python"]
 lockfile = true
 minimum_release_age = "7d"
 
