@@ -15,11 +15,6 @@ elif command -v nvim &> /dev/null; then
   export EDITOR="nvim"
 fi
 
-# Mise (Node, Python, and other dev tools)
-if command -v mise &> /dev/null; then
-  eval "$(mise activate zsh)"
-fi
-
 # History
 HISTSIZE=50000
 SAVEHIST=50000
