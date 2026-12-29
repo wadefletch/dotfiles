@@ -1,7 +1,7 @@
 #!/bin/sh
 # Rewrite an msteams: URL to its Teams web-client equivalent and hand it to
 # `open`, which follows whatever browser is default. Registered as the system
-# msteams: handler (see .config/duti/default-apps) so Teams links never launch
+# msteams: handler (see .config/utiluti/default-apps) so Teams links never launch
 # the Teams desktop app. If that app is ever wanted, drop this handler rather
 # than leaving the two to fight over the scheme.
 set -eu

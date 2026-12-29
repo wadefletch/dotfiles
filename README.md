@@ -14,7 +14,6 @@ GNU Stow-based dotfiles for macOS (with Linux support for the CLI packages). Eac
 | crowdcontrol | CrowdControl config |
 | display-brightness | LaunchAgent that sets external display brightness and white point over DDC when the appearance changes: full brightness and neutral white in Dark mode, 65 and a warmer white in Light (macOS; needs BetterDisplay running) |
 | docker | Docker daemon config |
-| duti | Default app associations (macOS) |
 | gh | GitHub CLI config (XDG) |
 | ghostty | Ghostty terminal |
 | git | Git config (XDG) |
@@ -29,6 +28,7 @@ GNU Stow-based dotfiles for macOS (with Linux support for the CLI packages). Eac
 | ssh | SSH and mosh between the Macs over the personal tailnet: client config, authorized keys, pinned host keys, and port-forwarding and browser helpers (arrakis and corrino only) |
 | starship | Starship prompt |
 | terraform | Terraform CLI config |
+| utiluti | Default app associations (macOS) |
 | vscode | VS Code settings |
 | wallpapers | Desktop wallpaper images (macOS) |
 | zsh | Shell config, aliases, functions |
@@ -45,7 +45,7 @@ cd ~/.dotfiles
 ./bootstrap.sh
 ```
 
-`bootstrap.sh` installs cross-platform dependencies (stow, zsh, neovim, ripgrep, gh, starship, mise, and Claude Code), updates mise to its latest release, installs FFF's MCP server through Homebrew when available, macOS brew formulae (duti, fontTools, mosh, the RWX CLI), and macOS brew casks (BetterDisplay, Ghostty, Helium, LinearMouse, Zed, and the JetBrains Mono Nerd Font). It then stows all packages, creates machine-local `~/.zshenv`, `~/.zprofile`, `~/.zshrc`, and `~/.gitconfig` that load the tracked config and take installer appends (see AGENTS.md for why they are not stowed), runs the tractorbeam mise plugin's shell setup when the plugin is installed, adds the portable Claude Code MCP servers when missing, reconciles Codex plugins, installs the locked Mise toolset (including the Fleetctl version matching the Fleet server), configures git hooks, pins the Macs' SSH host keys, and turns off Tailscale DNS on them so WARP stays the only system resolver. Safe to re-run. On macOS it also sets system defaults: scroll bars show only while scrolling, as with a trackpad. macOS-only packages (display-brightness, duti, grok-build, linearmouse, nightly-maintenance, teams-link, vscode, wallpapers) are skipped on Linux. `office-tv-relay` is stowed and enabled only on arrakis.
+`bootstrap.sh` installs cross-platform dependencies (stow, zsh, neovim, ripgrep, gh, starship, mise, and Claude Code), updates mise to its latest release, installs FFF's MCP server through Homebrew when available, macOS brew formulae (fontTools, mosh, the RWX CLI, utiluti), and macOS brew casks (BetterDisplay, Ghostty, Helium, LinearMouse, Zed, and the JetBrains Mono Nerd Font). It then stows all packages, creates machine-local `~/.zshenv`, `~/.zprofile`, `~/.zshrc`, and `~/.gitconfig` that load the tracked config and take installer appends (see AGENTS.md for why they are not stowed), runs the tractorbeam mise plugin's shell setup when the plugin is installed, adds the portable Claude Code MCP servers when missing, reconciles Codex plugins, installs the locked Mise toolset (including the Fleetctl version matching the Fleet server), configures git hooks, pins the Macs' SSH host keys, and turns off Tailscale DNS on them so WARP stays the only system resolver. Safe to re-run. On macOS it also sets system defaults: scroll bars show only while scrolling, as with a trackpad. macOS-only packages (display-brightness, grok-build, linearmouse, nightly-maintenance, teams-link, utiluti, vscode, wallpapers) are skipped on Linux. `office-tv-relay` is stowed and enabled only on arrakis.
 
 Each harness owns its settings in its conventional Stow package. Claude Code settings live at `claude/.claude/settings.json`. The `grok-build` package tracks the Grok Build desktop app's MCP servers and editor settings at the paths the app reads, `~/.cursor` and `~/Library/Application Support/Cursor`. The Grok Build CLI (`grok`) reads the same `~/.cursor/mcp.json`; its own settings (`~/.grok/config.toml`) stay host-local. Pi's live `settings.json` is stowed deliberately, so preference and package changes made from Pi update the dotfiles checkout. Runtime caches, account metadata, UI state, credentials, Pi sessions, and installed package contents stay out of Git.
 
