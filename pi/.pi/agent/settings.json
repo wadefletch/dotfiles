@@ -22,8 +22,7 @@
     "npm:pi-web-access",
     "npm:pi-subagents",
     "git:github.com/tractorbeamai/skills",
-    "https://github.com/earendil-works/pi-claude-code",
-    "git/github.com/dmmulroy/.dotfiles/home/.pi/agent/extensions/mpl"
+    "https://github.com/earendil-works/pi-claude-code"
   ],
   "skills": [
     "git/github.com/tractorbeamai/skills/plugins/experimental/skills"
