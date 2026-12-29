@@ -10,7 +10,12 @@
     },
     "cloudflare": {
       "url": "https://mcp.cloudflare.com/mcp",
-      "description": "Cloudflare account, Workers, DNS, and platform APIs",
+      "description": "Tractorbeam's Cloudflare accounts (corporate, nonprod, prod): Workers, DNS, and platform APIs",
+      "exposure": "deferred"
+    },
+    "cloudflare-personal": {
+      "url": "https://mcp.cloudflare.com/mcp",
+      "description": "Wade's personal Cloudflare account: Workers, DNS, and platform APIs for personal projects",
       "exposure": "deferred"
     },
     "xapi": {
