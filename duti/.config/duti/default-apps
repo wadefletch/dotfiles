@@ -9,7 +9,7 @@
 # Teams Link Redirect — msteams: links go to the default browser, not the app
 com.wadefletcher.teams-link    msteams
 
-# Cursor — code and text files
+# Grok Build — code and text files
 com.todesktop.230313mzl4w4u92    .c          all
 com.todesktop.230313mzl4w4u92    .cc         all
 com.todesktop.230313mzl4w4u92    .cpp        all
