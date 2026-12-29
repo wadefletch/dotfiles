@@ -12,7 +12,9 @@ trusted_config_paths = [
   "~/Developer/Tractorbeam",
   "~/Developer/wadefletch",
 ]
-activate_aggressive = true
+# Tools run through mise's shims, with no shell hook, and install only when
+# `mise install` or `mise use` asks for them.
+auto_install = false
 # pnpm follows each project's packageManager in package.json.
 idiomatic_version_file_enable_tools = ["node", "pnpm", "python"]
 lockfile = true
