@@ -1,8 +1,8 @@
 {
   "lastChangelogVersion": "1.12.0",
   "theme": "light/dark",
-  "defaultProvider": "openai",
-  "defaultModel": "gpt-6.1-sol",
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-6.3-astra",
   "defaultThinkingLevel": "medium",
   "defaultTools": [
     "+codemode",
