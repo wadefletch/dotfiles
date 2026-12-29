@@ -1042,7 +1042,28 @@ deploy() {
 }
 
 case "${1:-}" in
+"" | deploy) ;;
+*) fail "usage: $0 [deploy]" ;;
+esac
+
+# Two runs at once race to reload the same LaunchAgents, so re-run this script
+# under a lock, waiting for another run to finish. The lock belongs to the
+# wrapper process, so a daemon this script starts can't keep it held.
+if [[ -z "${DOTFILES_LOCK_HELD:-}" ]]; then
+  export DOTFILES_LOCK_HELD=1
+  lock="$HOME/.cache/dotfiles-bootstrap.lock"
+  mkdir -p "${lock%/*}"
+  if [[ "$OS" == "Darwin" ]]; then
+    lockf -s -k -t 0 "$lock" true || info "another run is in progress; waiting up to 10 minutes"
+    exec lockf -k -t 600 "$lock" "$BASH" "${BASH_SOURCE[0]}" "$@"
+  else
+    flock -n "$lock" true || info "another run is in progress; waiting up to 10 minutes"
+    exec flock -o -w 600 "$lock" "$BASH" "${BASH_SOURCE[0]}" "$@"
+  fi
+fi
+unset DOTFILES_LOCK_HELD
+
+case "${1:-}" in
 "") main ;;
 deploy) deploy ;;
-*) fail "usage: $0 [deploy]" ;;
 esac
