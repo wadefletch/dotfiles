@@ -19,7 +19,6 @@
   "defaultProjectTrust": "ask",
   "packages": [
     "npm:@ff-labs/pi-fff",
-    "npm:pi-web-access",
     "npm:pi-subagents",
     "git:github.com/tractorbeamai/skills",
     "https://github.com/earendil-works/pi-claude-code"
@@ -36,7 +35,6 @@
     "reasoningDrops": true
   },
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.49.0",
     "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.91.0"
   }
 }
