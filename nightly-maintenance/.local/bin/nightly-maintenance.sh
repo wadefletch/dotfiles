@@ -203,6 +203,13 @@ sweep_inactive_rust_targets() {
 
 echo "=== Nightly Maintenance: $(date) ==="
 
+# A Mac asleep on battery wakes for only seconds at a time, which cuts off
+# downloads partway through.
+if [[ "$(pmset -g batt)" == *"'Battery Power'"* ]]; then
+	echo "=== Skipped: on battery power ==="
+	exit 0
+fi
+
 start_kib="$(measure_available_kib)" || exit 1
 integer start_kib
 integer threshold_kib=$(( MIN_FREE_GIB * 1024 * 1024 ))
