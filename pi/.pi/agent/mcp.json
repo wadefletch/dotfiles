@@ -25,6 +25,14 @@
       "url": "https://mcp.workos.com/mcp",
       "description": "WorkOS workspace: organizations, users, SSO, directories, and settings",
       "exposure": "deferred"
+    },
+    "loglane": {
+      "url": "https://loglane.wadefletch.com/mcp",
+      "headers": {
+        "Authorization": "!echo Bearer $(security find-generic-password -s loglane-pi-readonly -w)"
+      },
+      "description": "Query homelab logs, metrics and traces in Loglane (read-only)",
+      "exposure": "deferred"
     }
   }
 }
