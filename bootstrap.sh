@@ -37,7 +37,7 @@ NO_FOLDING="agent-config aws claude codex gh git-auto-ff grok-build linear offic
 PACKAGES=(git neovim ripgrep stow zsh eza jq)
 
 # macOS apps and fonts (brew casks)
-CASKS=(betterdisplay font-jetbrains-mono-nerd-font ghostty grok-build-app helium-browser linearmouse)
+CASKS=(betterdisplay font-jetbrains-mono-nerd-font ghostty helium-browser linearmouse zed)
 # adb, which the office TV relay drives
 [[ "$HOST_NAME" == "arrakis" ]] && CASKS+=(android-platform-tools)
 
