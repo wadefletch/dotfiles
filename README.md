@@ -7,11 +7,9 @@ GNU Stow-based dotfiles for macOS (with Linux support for the CLI packages). Eac
 | Package | What it configures |
 |---------|--------------------|
 | agent-config | Shared personal agent skills and user-scoped instructions |
-| alacritty | Alacritty terminal |
 | aws | AWS CLI profiles and Identity Center session |
 | claude | Claude Code settings and runtime helpers |
 | codex | Codex portable defaults and service launchers |
-| crowdcontrol | CrowdControl config |
 | display-brightness | LaunchAgent that sets external display brightness and white point over DDC when the appearance changes: full brightness and neutral white in Dark mode, 65 and a warmer white in Light (macOS; needs BetterDisplay running) |
 | docker | Docker daemon config |
 | gh | GitHub CLI config (XDG) |
@@ -29,13 +27,12 @@ GNU Stow-based dotfiles for macOS (with Linux support for the CLI packages). Eac
 | starship | Starship prompt |
 | terraform | Terraform CLI config |
 | utiluti | Default app associations (macOS) |
-| vscode | VS Code settings |
 | wallpapers | Desktop wallpaper images (macOS) |
 | zsh | Shell config, aliases, functions |
 
 Window management is Raycast's, configured in the app itself.
 
-`.retired/` holds packages kept only for reference — `yabai/` and `skhd-zig/`, whose configs document the workarounds they needed (yabai's scripting addition, the PAC ABI loader patch, the Ghostty native-tab relayout signal). Dot-directories aren't stow packages, so nothing in there is deployed.
+`.deprecated/` holds packages kept only for reference: `alacritty/`, `vscode/`, and `yabai/` and `skhd-zig/`, whose configs document the workarounds they needed (yabai's scripting addition, the PAC ABI loader patch, the Ghostty native-tab relayout signal). Dot-directories aren't stow packages, so nothing in there is deployed.
 
 ## Setup
 
@@ -45,7 +42,7 @@ cd ~/.dotfiles
 ./bootstrap.sh
 ```
 
-`bootstrap.sh` installs cross-platform dependencies (stow, zsh, neovim, ripgrep, gh, starship, mise, and Claude Code), updates mise to its latest release, installs FFF's MCP server through Homebrew when available, macOS brew formulae (fontTools, mosh, the RWX CLI, utiluti), and macOS brew casks (BetterDisplay, Ghostty, Helium, LinearMouse, Zed, and the JetBrains Mono Nerd Font). It then stows all packages, creates machine-local `~/.zshenv`, `~/.zprofile`, `~/.zshrc`, and `~/.gitconfig` that load the tracked config and take installer appends (see AGENTS.md for why they are not stowed), runs the tractorbeam mise plugin's shell setup when the plugin is installed, adds the portable Claude Code MCP servers when missing, reconciles Codex plugins, installs the locked Mise toolset (including the Fleetctl version matching the Fleet server), configures git hooks, pins the Macs' SSH host keys, and turns off Tailscale DNS on them so WARP stays the only system resolver. Safe to re-run. On macOS it also sets system defaults: scroll bars show only while scrolling, as with a trackpad. macOS-only packages (display-brightness, grok-build, linearmouse, nightly-maintenance, teams-link, utiluti, vscode, wallpapers) are skipped on Linux. `office-tv-relay` is stowed and enabled only on arrakis.
+`bootstrap.sh` installs cross-platform dependencies (stow, zsh, neovim, ripgrep, gh, starship, mise, and Claude Code), updates mise to its latest release, installs FFF's MCP server through Homebrew when available, macOS brew formulae (fontTools, mosh, the RWX CLI, utiluti), and macOS brew casks (BetterDisplay, Ghostty, Helium, LinearMouse, Zed, and the JetBrains Mono Nerd Font). It then stows all packages, creates machine-local `~/.zshenv`, `~/.zprofile`, `~/.zshrc`, and `~/.gitconfig` that load the tracked config and take installer appends (see AGENTS.md for why they are not stowed), runs the tractorbeam mise plugin's shell setup when the plugin is installed, adds the portable Claude Code MCP servers when missing, reconciles Codex plugins, installs the locked Mise toolset (including the Fleetctl version matching the Fleet server), configures git hooks, pins the Macs' SSH host keys, and turns off Tailscale DNS on them so WARP stays the only system resolver. Safe to re-run. On macOS it also sets system defaults: scroll bars show only while scrolling, as with a trackpad. macOS-only packages (display-brightness, grok-build, linearmouse, nightly-maintenance, teams-link, utiluti, wallpapers) are skipped on Linux. `office-tv-relay` is stowed and enabled only on arrakis.
 
 Each harness owns its settings in its conventional Stow package. Claude Code settings live at `claude/.claude/settings.json`. The `grok-build` package tracks the Grok Build desktop app's MCP servers and editor settings at the paths the app reads, `~/.cursor` and `~/Library/Application Support/Cursor`. The Grok Build CLI (`grok`) reads the same `~/.cursor/mcp.json`; its own settings (`~/.grok/config.toml`) stay host-local. Pi's live `settings.json` is stowed deliberately, so preference and package changes made from Pi update the dotfiles checkout. Runtime caches, account metadata, UI state, credentials, Pi sessions, and installed package contents stay out of Git.
 

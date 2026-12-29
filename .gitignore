@@ -3,7 +3,6 @@
 **/settings.local.json
 **/*.local.md
 claude/.claude/memory/
-claude/.claude/references/
 superwhisper/Documents/superwhisper/recordings/
 obsidian-web-clipper-settings.json
 

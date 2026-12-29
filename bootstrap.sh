@@ -9,7 +9,7 @@ OS="$(uname -s)"
 export PATH="$HOME/.local/bin:$PATH"
 
 # macOS-only stow packages (contain Library/ paths or macOS-only tools)
-MACOS_ONLY="display-brightness grok-build linear linearmouse nightly-maintenance teams-link utiluti vscode wallpapers"
+MACOS_ONLY="display-brightness grok-build linear linearmouse nightly-maintenance teams-link utiluti wallpapers"
 
 # Packages for one machine, matched on its lowercased LocalHostName (empty on
 # Linux, so none of them apply there).

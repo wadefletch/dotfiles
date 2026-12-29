@@ -59,14 +59,15 @@ if [[ -z "$AGENT_SHELL" ]] && command -v starship &> /dev/null; then
 fi
 
 # Aliases - config files
-alias zshrc="${EDITOR:-vi} ~/.dotfiles/zsh/.zshrc"
+alias zshrc="${EDITOR:-vi} ~/.dotfiles/zsh/.config/zsh/zshrc"
 alias ghosttyrc="${EDITOR:-vi} ~/.dotfiles/ghostty/.config/ghostty/config"
 alias nvimconf="${EDITOR:-vi} ~/.dotfiles/nvim/.config/nvim/"
 
 # Aliases - directories
 alias cdd="cd ~/.dotfiles"
-alias cdcm="cd ~/Developer/Tractorbeam/client-carlyle/carlyle-monorepo"
-alias cdtp="cd ~/Developer/Tractorbeam/platform"
+if [[ -d ~/Developer/Tractorbeam/client-carlyle/carlyle-monorepo ]]; then
+  alias cdcm="cd ~/Developer/Tractorbeam/client-carlyle/carlyle-monorepo"
+fi
 alias cdtc="cd ~/Developer/Tractorbeam/constellation"
 alias cdt="cd ~/Developer/Tractorbeam"
 alias cdo="cd ~/Obsidian/wadefletch/"
@@ -91,7 +92,7 @@ if command -v git &> /dev/null; then
 fi
 
 # Better ls (eza)
-alias ll="exa -l"
+alias ll="eza -l"
 
 # mkdir and cd into it
 mkcd() { mkdir -p "$1" && cd "$1"; }

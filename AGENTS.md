@@ -4,10 +4,10 @@ GNU Stow-based dotfiles for macOS. Each top-level directory is a stow package mi
 
 ```
 <package>/          # stow package — contents symlinked into ~
-  .config/<app>/    # XDG config (ghostty, git, nvim, starship, alacritty, linearmouse, zed)
+  .config/<app>/    # XDG config (ghostty, git, nvim, starship, linearmouse, zed)
   .config/zsh/      # zshenv, zprofile, zshrc, sourced by machine-local ~/.zshenv, ~/.zprofile, ~/.zshrc (zsh/)
   .ssh/config       # ssh config (ssh/)
-  Library/...       # macOS paths (display-brightness/, grok-build/, vscode/, nightly-maintenance/, office-tv-relay/)
+  Library/...       # macOS paths (display-brightness/, grok-build/, nightly-maintenance/, office-tv-relay/)
   .cursor/          # Grok Build MCP servers (grok-build/; --no-folding so ~/.cursor stays host-local)
   .linear/          # Linear desktop custom coding tool (linear/; --no-folding so ~/.linear stays host-local)
   .claude/          # Claude Code runtime files (claude/)
@@ -15,7 +15,7 @@ GNU Stow-based dotfiles for macOS. Each top-level directory is a stow package mi
   .docker/          # tool config (docker/)
   .aws/config       # aws cli profiles (aws/) — live ~/.aws/config is assembled; credentials, SSO cache, config.local untracked
 .githooks/          # git hooks (core.hooksPath); post-merge updates submodules, pre-commit rejects installer blocks
-.retired/           # reference-only packages (yabai, skhd-zig); dot-dirs aren't stowed
+.deprecated/        # reference-only packages (alacritty, skhd-zig, vscode, yabai); dot-dirs aren't stowed
 bootstrap.sh        # installs deps, stows packages, git hooks, pinned SSH host keys, macOS defaults, login items (macOS + Linux)
 ```
 
