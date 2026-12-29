@@ -3,7 +3,7 @@
     "exa": {
       "url": "https://mcp.exa.ai/mcp",
       "headers": {
-        "x-api-key": "!if [ -x /usr/bin/security ]; then /usr/bin/security find-generic-password -a \"$(id -un)\" -s exa-mcp -w; else printenv EXA_API_KEY; fi"
+        "x-api-key": "${EXA_API_KEY}"
       },
       "description": "Web search and page fetching, including current library docs",
       "exposure": "direct"
