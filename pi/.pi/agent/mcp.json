@@ -2,6 +2,9 @@
   "mcpServers": {
     "exa": {
       "url": "https://mcp.exa.ai/mcp",
+      "headers": {
+        "x-api-key": "${EXA_API_KEY}"
+      },
       "description": "Web search and page fetching, including current library docs",
       "exposure": "direct"
     },
